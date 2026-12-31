@@ -1,1 +1,1 @@
-# home-finance
+# HomeFinance
