@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HomeFinance</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-2: #0b1220;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #10b981;
+      --accent-2: #38bdf8;
+      --danger: #f43f5e;
+      --border: rgba(148, 163, 184, 0.18);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 16px;
+    }
+    .wrap { max-width: 960px; margin: 0 auto; }
+    header {
+      display: flex; flex-wrap: wrap; gap: 12px;
+      justify-content: space-between; align-items: center;
+      margin-bottom: 16px;
+    }
+    h1 { margin: 0; font-size: 1.4rem; }
+    h2 { margin: 0 0 12px; font-size: 1.08rem; }
+    .sub { color: var(--muted); font-size: 0.9rem; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    button, input, select {
+      font: inherit;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      padding: 9px 12px;
+      background: var(--card-2);
+      color: var(--text);
+    }
+    button { cursor: pointer; font-weight: 600; }
+    button.primary { background: var(--accent); color: #052e16; border: none; }
+    button.danger { background: rgba(244, 63, 94, 0.16); color: #fda4af; border-color: rgba(244, 63, 94, 0.4); }
+    button.ghost { background: var(--card); }
+    .lang-pill { display: inline-flex; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+    .lang-pill button { border: none; border-radius: 0; background: var(--card); padding: 8px 12px; }
+    .lang-pill button.active { background: var(--accent-2); color: #082f49; }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+    .tab.active { background: var(--accent-2); color: #082f49; border: none; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .kpi-label { color: var(--muted); font-size: 0.82rem; }
+    .kpi-val { font-size: 1.35rem; font-weight: 700; margin-top: 4px; }
+    .bar-bg { height: 10px; background: var(--card-2); border-radius: 999px; overflow: hidden; margin-top: 10px; }
+    .bar-fill { height: 100%; background: var(--accent); transition: width 0.25s ease; }
+    .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; }
+    .right { text-align: right; }
+    .ok { color: #34d399; }
+    .bad { color: #fb7185; }
+    .hidden { display: none; }
+    .table-wrap { overflow-x: auto; }
+    .setting-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--border); }
+    .setting-row:last-child { border-bottom: none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1 data-i18n="appTitle">HomeFinance</h1>
+        <div class="sub" data-i18n="subtitle">Salary, expenses, debts & Nth-month payoff calculator (RM)</div>
+      </div>
+      <div class="toolbar">
+        <div class="lang-pill" role="group" aria-label="Language">
+          <button type="button" id="langMs" data-lang="ms">BM</button>
+          <button type="button" id="langEn" data-lang="en">EN</button>
+        </div>
+        <button class="ghost" id="btnExport" data-i18n="exportJson">Export JSON</button>
+        <label class="ghost" style="padding:9px 12px;border-radius:10px;border:1px solid var(--border);cursor:pointer;font-weight:600;">
+          <span data-i18n="importJson">Import JSON</span>
+          <input type="file" id="fileImport" accept="application/json" style="display:none;" />
+        </label>
+      </div>
+    </header>
+
+    <div class="tabs">
+      <button class="tab active" data-tab="ringkasan" data-i18n="tabOverview">Overview</button>
+      <button class="tab" data-tab="aliran" data-i18n="tabCashflow">Salary & Expenses</button>
+      <button class="tab" data-tab="hutang" data-i18n="tabDebts">Debts & Nth Payoff</button>
+      <button class="tab" data-tab="tetapan" data-i18n="tabSettings">Settings</button>
+    </div>
+
+    <section id="tab-ringkasan">
+      <div class="grid">
+        <div class="card"><div class="kpi-label" data-i18n="kpiSalary">Monthly Salary</div><div class="kpi-val" id="kpiGaji">RM 0.00</div></div>
+        <div class="card"><div class="kpi-label" data-i18n="kpiExpenses">Monthly Expenses</div><div class="kpi-val" id="kpiBelanja">RM 0.00</div></div>
+        <div class="card"><div class="kpi-label" data-i18n="kpiSurplus">Surplus Left</div><div class="kpi-val" id="kpiSurplus">RM 0.00</div></div>
+        <div class="card"><div class="kpi-label" data-i18n="kpiDebt">Total Debt Balance</div><div class="kpi-val" id="kpiHutang">RM 0.00</div></div>
+      </div>
+      <div class="card">
+        <strong data-i18n="ratioTitle">Expense-to-Salary Ratio</strong>
+        <div class="bar-bg"><div class="bar-fill" id="barBelanja" style="width:0%"></div></div>
+        <div class="sub" id="teksBar" style="margin-top:8px;">-</div>
+      </div>
+    </section>
+
+    <section id="tab-aliran" class="hidden">
+      <div class="card">
+        <h2 data-i18n="salaryHeading">Monthly Salary Settings</h2>
+        <div class="form-row">
+          <input type="number" id="inputGaji" step="0.01" min="0" data-i18n-ph="salaryPh" placeholder="Net salary (RM)" />
+          <button class="primary" id="btnSimpanGaji" data-i18n="saveSalary">Save Salary</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 data-i18n="addExpenseHeading">Add Expense</h2>
+        <form id="formBelanja" class="form-row">
+          <input type="text" id="belanjaNama" data-i18n-ph="expenseNamePh" placeholder="e.g. Rent / Groceries" required />
+          <select id="belanjaKat">
+            <option value="Housing" data-i18n-opt="catHousing">Housing</option>
+            <option value="Food" data-i18n-opt="catFood">Food</option>
+            <option value="Transport" data-i18n-opt="catTransport">Transport</option>
+            <option value="Bills" data-i18n-opt="catBills">Bills</option>
+            <option value="Other" data-i18n-opt="catOther">Other</option>
+          </select>
+          <input type="number" id="belanjaJumlah" step="0.01" min="0.01" data-i18n-ph="amountPh" placeholder="Amount (RM)" required />
+          <button class="primary" type="submit" data-i18n="addBtn">Add</button>
+        </form>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th data-i18n="thItem">Item</th>
+                <th data-i18n="thCategory">Category</th>
+                <th class="right" data-i18n="thAmount">Amount</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="tbodyBelanja"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-hutang" class="hidden">
+      <div class="card">
+        <h2 data-i18n="addDebtHeading">Add Debt</h2>
+        <form id="formHutang" class="form-row">
+          <input type="text" id="hutangNama" data-i18n-ph="debtNamePh" placeholder="e.g. PTPTN / Car Loan" required />
+          <input type="number" id="hutangBaki" step="0.01" min="0.01" data-i18n-ph="balancePh" placeholder="Current balance (RM)" required />
+          <input type="number" id="hutangApr" step="0.01" min="0" data-i18n-ph="aprPh" placeholder="APR %" required />
+          <input type="number" id="hutangMin" step="0.01" min="0" data-i18n-ph="minPayPh" placeholder="Min pay/mo (RM)" required />
+          <button class="primary" type="submit" data-i18n="addDebtBtn">Add Debt</button>
+        </form>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th data-i18n="thDebt">Debt</th>
+                <th class="right" data-i18n="thBalance">Balance</th>
+                <th class="right" data-i18n="thApr">APR %</th>
+                <th class="right" data-i18n="thMin">Min/Mo</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="tbodyHutang"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 data-i18n="calcHeading">Nth-Month Minimum Payment Calculator</h2>
+        <div class="form-row">
+          <select id="pilihHutang"></select>
+          <input type="number" id="targetBulan" min="1" max="600" value="12" data-i18n-ph="monthsPh" placeholder="Target month (N)" />
+          <button class="primary" id="btnKira" data-i18n="calcBtn">Calculate</button>
+        </div>
+        <div id="hasilKira" class="sub">-</div>
+        <div class="table-wrap" style="margin-top:12px;">
+          <table>
+            <thead>
+              <tr>
+                <th data-i18n="thMonth">Month</th>
+                <th class="right" data-i18n="thPayment">Payment</th>
+                <th class="right" data-i18n="thInterest">Interest</th>
+                <th class="right" data-i18n="thPrincipal">Principal</th>
+                <th class="right" data-i18n="thEndBal">Ending Balance</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyJadual"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-tetapan" class="hidden">
+      <div class="card">
+        <h2 data-i18n="settingsHeading">App Settings</h2>
+
+        <div class="setting-row">
+          <div>
+            <strong data-i18n="setLangTitle">Language / Bahasa</strong>
+            <div class="sub" data-i18n="setLangDesc">Switch immediately between Bahasa Melayu and English.</div>
+          </div>
+          <select id="selectLang">
+            <option value="ms">Bahasa Melayu (BM)</option>
+            <option value="en">English (EN)</option>
+          </select>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <strong data-i18n="setDefaultMonthTitle">Default Payoff Month (N)</strong>
+            <div class="sub" data-i18n="setDefaultMonthDesc">Initial target month when opening the calculator.</div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <input type="number" id="settingDefaultMonth" min="1" max="600" style="width:110px;" />
+            <button class="primary" id="btnSaveSettingMonth" data-i18n="saveBtn">Save</button>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <strong data-i18n="setStorageTitle">Local Storage & Backup</strong>
+            <div class="sub" id="storageInfo">-</div>
+          </div>
+          <button class="danger" id="btnReset" data-i18n="resetSample">Reset Sample Data</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'homeFinance_state_v1';
+    const LANG_KEY = 'homeFinance_lang_v1';
+
+    const I18N = {
+      ms: {
+        docTitle: 'HomeFinance — Dompet & Kalkulator Hutang',
+        appTitle: 'HomeFinance',
+        subtitle: 'Gaji, perbelanjaan, hutang & kalkulator bayaran bulan ke-N (RM)',
+        exportJson: 'Export JSON',
+        importJson: 'Import JSON',
+        tabOverview: 'Ringkasan',
+        tabCashflow: 'Gaji & Perbelanjaan',
+        tabDebts: 'Hutang & Payoff N',
+        tabSettings: 'Tetapan',
+        kpiSalary: 'Gaji Bulanan',
+        kpiExpenses: 'Perbelanjaan Bulanan',
+        kpiSurplus: 'Baki Surplus',
+        kpiDebt: 'Jumlah Baki Hutang',
+        ratioTitle: 'Nisbah Perbelanjaan vs Gaji',
+        salaryHeading: 'Tetapan Gaji Bulanan',
+        salaryPh: 'Gaji bersih (RM)',
+        saveSalary: 'Simpan Gaji',
+        addExpenseHeading: 'Tambah Perbelanjaan',
+        expenseNamePh: 'Contoh: Sewa / Barang dapur',
+        amountPh: 'Jumlah (RM)',
+        addBtn: 'Tambah',
+        thItem: 'Item',
+        thCategory: 'Kategori',
+        thAmount: 'Jumlah',
+        catHousing: 'Rumah',
+        catFood: 'Makan',
+        catTransport: 'Pengangkutan',
+        catBills: 'Bil',
+        catOther: 'Lain-lain',
+        addDebtHeading: 'Tambah Hutang',
+        debtNamePh: 'Contoh: PTPTN / Pinjaman Kereta',
+        balancePh: 'Baki semasa (RM)',
+        aprPh: 'Kadar APR %',
+        minPayPh: 'Bayaran min/bln (RM)',
+        addDebtBtn: 'Tambah Hutang',
+        thDebt: 'Hutang',
+        thBalance: 'Baki',
+        thApr: 'APR %',
+        thMin: 'Min/Bln',
+        calcHeading: 'Kalkulator Bayaran Minimum Bulan ke-N',
+        monthsPh: 'Bulan ke-N',
+        calcBtn: 'Kira',
+        thMonth: 'Bulan',
+        thPayment: 'Bayaran',
+        thInterest: 'Faedah',
+        thPrincipal: 'Prinsipal',
+        thEndBal: 'Baki Akhir',
+        settingsHeading: 'Tetapan Aplikasi',
+        setLangTitle: 'Bahasa / Language',
+        setLangDesc: 'Tukar terus antara Bahasa Melayu dan English.',
+        setDefaultMonthTitle: 'Bulan Sasaran Lalai (N)',
+        setDefaultMonthDesc: 'Nilai awal bulan sasaran pada kalkulator hutang.',
+        setStorageTitle: 'Simpanan Lokal & Sandaran',
+        saveBtn: 'Simpan',
+        resetSample: 'Reset Data Contoh',
+        deleteBtn: 'Padam',
+        monthPrefix: 'Bulan',
+        noDebts: 'Tambah sekurang-kurangnya satu hutang untuk mengira.',
+        noDebtsOpt: 'Tiada hutang',
+        invalidJson: 'Fail JSON tidak sah.',
+        savedToast: 'Tetapan disimpan.',
+        barText: (pct, minFmt) => `${pct}% gaji terpakai untuk perbelanjaan • Jumlah bayaran minimum hutang: ${minFmt}/bln`,
+        calcResult: (months, reqFmt, intFmt, ok) =>
+          `Untuk habis dalam <strong>${months} bulan</strong>, bayaran minimum diperlukan ialah <strong>${reqFmt}/bln</strong> (jumlah faedah: ${intFmt}). ${
+            ok ? '<span class="ok">Mencukupi berbanding baki surplus semasa</span>' : '<span class="bad">Melebihi baki surplus semasa</span>'
+          }`,
+        storageInfo: (key, expCount, debtCount) => `Kunci: ${key} • ${expCount} perbelanjaan • ${debtCount} hutang`
+      },
+      en: {
+        docTitle: 'HomeFinance — Wallet & Debt Calculator',
+        appTitle: 'HomeFinance',
+        subtitle: 'Salary, expenses, debts & Nth-month payoff calculator (RM)',
+        exportJson: 'Export JSON',
+        importJson: 'Import JSON',
+        tabOverview: 'Overview',
+        tabCashflow: 'Salary & Expenses',
+        tabDebts: 'Debts & Nth Payoff',
+        tabSettings: 'Settings',
+        kpiSalary: 'Monthly Salary',
+        kpiExpenses: 'Monthly Expenses',
+        kpiSurplus: 'Surplus Left',
+        kpiDebt: 'Total Debt Balance',
+        ratioTitle: 'Expense-to-Salary Ratio',
+        salaryHeading: 'Monthly Salary Settings',
+        salaryPh: 'Net salary (RM)',
+        saveSalary: 'Save Salary',
+        addExpenseHeading: 'Add Expense',
+        expenseNamePh: 'e.g. Rent / Groceries',
+        amountPh: 'Amount (RM)',
+        addBtn: 'Add',
+        thItem: 'Item',
+        thCategory: 'Category',
+        thAmount: 'Amount',
+        catHousing: 'Housing',
+        catFood: 'Food',
+        catTransport: 'Transport',
+        catBills: 'Bills',
+        catOther: 'Other',
+        addDebtHeading: 'Add Debt',
+        debtNamePh: 'e.g. PTPTN / Car Loan',
+        balancePh: 'Current balance (RM)',
+        aprPh: 'APR %',
+        minPayPh: 'Min pay/mo (RM)',
+        addDebtBtn: 'Add Debt',
+        thDebt: 'Debt',
+        thBalance: 'Balance',
+        thApr: 'APR %',
+        thMin: 'Min/Mo',
+        calcHeading: 'Nth-Month Minimum Payment Calculator',
+        monthsPh: 'Target month (N)',
+        calcBtn: 'Calculate',
+        thMonth: 'Month',
+        thPayment: 'Payment',
+        thInterest: 'Interest',
+        thPrincipal: 'Principal',
+        thEndBal: 'Ending Balance',
+        settingsHeading: 'App Settings',
+        setLangTitle: 'Language / Bahasa',
+        setLangDesc: 'Switch immediately between Bahasa Melayu and English.',
+        setDefaultMonthTitle: 'Default Payoff Month (N)',
+        setDefaultMonthDesc: 'Initial target month when opening the debt calculator.',
+        setStorageTitle: 'Local Storage & Backup',
+        saveBtn: 'Save',
+        resetSample: 'Reset Sample Data',
+        deleteBtn: 'Delete',
+        monthPrefix: 'Month',
+        noDebts: 'Add at least one debt to calculate.',
+        noDebtsOpt: 'No debts',
+        invalidJson: 'Invalid JSON file.',
+        savedToast: 'Settings saved.',
+        barText: (pct, minFmt) => `${pct}% of salary spent on expenses • Total minimum debt payment: ${minFmt}/mo`,
+        calcResult: (months, reqFmt, intFmt, ok) =>
+          `To pay off in <strong>${months} months</strong>, minimum required payment is <strong>${reqFmt}/mo</strong> (total interest: ${intFmt}). ${
+            ok ? '<span class="ok">Covered by current surplus</span>' : '<span class="bad">Exceeds current surplus</span>'
+          }`,
+        storageInfo: (key, expCount, debtCount) => `Key: ${key} • ${expCount} expenses • ${debtCount} debts`
+      }
+    };
+
+    const DEFAULT_STATE = {
+      defaultMonth: 12,
+      gaji: 3500,
+      expenses: [
+        { id: 'e1', name: 'Sewa / Rumah', category: 'Housing', amount: 1100 },
+        { id: 'e2', name: 'Makan & Dapur', category: 'Food', amount: 750 },
+        { id: 'e3', name: 'Minyak & Tol', category: 'Transport', amount: 300 },
+        { id: 'e4', name: 'Elektrik & Internet', category: 'Bills', amount: 220 }
+      ],
+      debts: [
+        { id: 'd1', name: 'PTPTN', balance: 18000, apr: 1, minPayment: 180 },
+        { id: 'd2', name: 'Pinjaman Kereta', balance: 24000, apr: 3.2, minPayment: 520 },
+        { id: 'd3', name: 'Kad Kredit', balance: 2800, apr: 15, minPayment: 140 }
+      ]
+    };
+
+    let lang = localStorage.getItem(LANG_KEY) === 'en' ? 'en' : 'ms';
+    const t = () => I18N[lang];
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_STATE);
+        const parsed = JSON.parse(raw);
+        return {
+          defaultMonth: Math.max(1, parseInt(parsed.defaultMonth, 10) || 12),
+          gaji: Number(parsed.gaji) || 0,
+          expenses: Array.isArray(parsed.expenses) ? parsed.expenses : [],
+          debts: Array.isArray(parsed.debts) ? parsed.debts : []
+        };
+      } catch {
+        return structuredClone(DEFAULT_STATE);
+      }
+    }
+
+    let state = loadState();
+    document.getElementById('targetBulan').value = state.defaultMonth;
+    document.getElementById('settingDefaultMonth').value = state.defaultMonth;
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function setLanguage(nextLang) {
+      lang = nextLang === 'en' ? 'en' : 'ms';
+      localStorage.setItem(LANG_KEY, lang);
+      document.documentElement.lang = lang;
+      document.title = t().docTitle;
+
+      document.querySelectorAll('[data-lang]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.lang === lang);
+      });
+      document.getElementById('selectLang').value = lang;
+
+      document.querySelectorAll('[data-i18n]').forEach((el) => {
+        const k = el.dataset.i18n;
+        if (t()[k]) el.textContent = t()[k];
+      });
+      document.querySelectorAll('[data-i18n-ph]').forEach((el) => {
+        const k = el.dataset.i18nPh;
+        if (t()[k]) el.placeholder = t()[k];
+      });
+      document.querySelectorAll('[data-i18n-opt]').forEach((el) => {
+        const k = el.dataset.i18nOpt;
+        if (t()[k]) el.textContent = t()[k];
+      });
+
+      render();
+    }
+
+    const fmt = (n) => 'RM ' + Number(n || 0).toLocaleString(lang === 'en' ? 'en-MY' : 'ms-MY', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    });
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, (m) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    function categoryLabel(cat) {
+      const map = {
+        Housing: t().catHousing,
+        Food: t().catFood,
+        Transport: t().catTransport,
+        Bills: t().catBills,
+        Other: t().catOther
+      };
+      return map[cat] || cat;
+    }
+
+    function calcSchedule(debt, months) {
+      let bal = Number(debt.balance) || 0;
+      const r = (Number(debt.apr) || 0) / 100 / 12;
+      const n = Math.max(1, parseInt(months, 10) || 1);
+
+      let requiredPayment;
+      if (bal <= 0) requiredPayment = 0;
+      else if (r === 0) requiredPayment = bal / n;
+      else requiredPayment = (bal * r) / (1 - Math.pow(1 + r, -n));
+
+      const rows = [];
+      let totalInterest = 0;
+      for (let m = 1; m <= n; m++) {
+        const interest = bal * r;
+        let payment = Math.min(requiredPayment, bal + interest);
+        let principal = payment - interest;
+        if (principal > bal) {
+          principal = bal;
+          payment = principal + interest;
+        }
+        bal = Math.max(0, bal - principal);
+        totalInterest += interest;
+        rows.push({ month: m, payment, interest, principal, balance: bal });
+      }
+      return { requiredPayment, totalInterest, rows };
+    }
+
+    function render() {
+      const totalBelanja = state.expenses.reduce((s, e) => s + Number(e.amount || 0), 0);
+      const surplus = state.gaji - totalBelanja;
+      const totalHutang = state.debts.reduce((s, d) => s + Number(d.balance || 0), 0);
+      const totalMinHutang = state.debts.reduce((s, d) => s + Number(d.minPayment || 0), 0);
+
+      document.getElementById('kpiGaji').textContent = fmt(state.gaji);
+      document.getElementById('kpiBelanja').textContent = fmt(totalBelanja);
+      const elSurplus = document.getElementById('kpiSurplus');
+      elSurplus.textContent = fmt(surplus);
+      elSurplus.className = 'kpi-val ' + (surplus >= 0 ? 'ok' : 'bad');
+      document.getElementById('kpiHutang').textContent = fmt(totalHutang);
+
+      const pct = state.gaji > 0 ? Math.min(100, (totalBelanja / state.gaji) * 100) : 0;
+      document.getElementById('barBelanja').style.width = pct.toFixed(1) + '%';
+      document.getElementById('teksBar').textContent = t().barText(pct.toFixed(1), fmt(totalMinHutang));
+
+      document.getElementById('inputGaji').value = state.gaji;
+      document.getElementById('storageInfo').textContent = t().storageInfo(STORAGE_KEY, state.expenses.length, state.debts.length);
+
+      document.getElementById('tbodyBelanja').innerHTML = state.expenses.map((e) => `
+        <tr>
+          <td>${escapeHtml(e.name)}</td>
+          <td>${escapeHtml(categoryLabel(e.category))}</td>
+          <td class="right">${fmt(e.amount)}</td>
+          <td class="right"><button class="danger" onclick="delExpense('${e.id}')">${t().deleteBtn}</button></td>
+        </tr>
+      `).join('');
+
+      document.getElementById('tbodyHutang').innerHTML = state.debts.map((d) => `
+        <tr>
+          <td>${escapeHtml(d.name)}</td>
+          <td class="right">${fmt(d.balance)}</td>
+          <td class="right">${Number(d.apr).toFixed(2)}%</td>
+          <td class="right">${fmt(d.minPayment)}</td>
+          <td class="right"><button class="danger" onclick="delDebt('${d.id}')">${t().deleteBtn}</button></td>
+        </tr>
+      `).join('');
+
+      const sel = document.getElementById('pilihHutang');
+      const prevVal = sel.value;
+      sel.innerHTML = state.debts.length
+        ? state.debts.map((d) => `<option value="${d.id}">${escapeHtml(d.name)} (${fmt(d.balance)})</option>`).join('')
+        : `<option value="">${t().noDebtsOpt}</option>`;
+      if (state.debts.some((d) => d.id === prevVal)) sel.value = prevVal;
+
+      runCalc();
+    }
+
+    function delExpense(id) {
+      state.expenses = state.expenses.filter((e) => e.id !== id);
+      saveState();
+      render();
+    }
+
+    function delDebt(id) {
+      state.debts = state.debts.filter((d) => d.id !== id);
+      saveState();
+      render();
+    }
+
+    function runCalc() {
+      const id = document.getElementById('pilihHutang').value;
+      const months = Math.max(1, parseInt(document.getElementById('targetBulan').value, 10) || 1);
+      const debt = state.debts.find((d) => d.id === id);
+      const out = document.getElementById('hasilKira');
+      const tbody = document.getElementById('tbodyJadual');
+
+      if (!debt) {
+        out.textContent = t().noDebts;
+        tbody.innerHTML = '';
+        return;
+      }
+
+      const { requiredPayment, totalInterest, rows } = calcSchedule(debt, months);
+      const totalBelanja = state.expenses.reduce((s, e) => s + Number(e.amount || 0), 0);
+      const surplus = state.gaji - totalBelanja;
+      out.innerHTML = t().calcResult(months, fmt(requiredPayment), fmt(totalInterest), surplus >= requiredPayment);
+
+      tbody.innerHTML = rows.map((r) => `
+        <tr>
+          <td>${t().monthPrefix} ${r.month}</td>
+          <td class="right">${fmt(r.payment)}</td>
+          <td class="right">${fmt(r.interest)}</td>
+          <td class="right">${fmt(r.principal)}</td>
+          <td class="right">${fmt(r.balance)}</td>
+        </tr>
+      `).join('');
+    }
+
+    document.querySelectorAll('[data-lang]').forEach((btn) => {
+      btn.addEventListener('click', () => setLanguage(btn.dataset.lang));
+    });
+    document.getElementById('selectLang').addEventListener('change', (e) => setLanguage(e.target.value));
+
+    document.getElementById('btnSaveSettingMonth').addEventListener('click', () => {
+      const m = Math.max(1, Math.min(600, parseInt(document.getElementById('settingDefaultMonth').value, 10) || 12));
+      state.defaultMonth = m;
+      document.getElementById('targetBulan').value = m;
+      saveState();
+      alert(t().savedToast);
+      runCalc();
+    });
+
+    document.querySelectorAll('.tab').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        const target = btn.dataset.tab;
+        ['ringkasan', 'aliran', 'hutang', 'tetapan'].forEach((name) => {
+          document.getElementById('tab-' + name).classList.toggle('hidden', name !== target);
+        });
+      });
+    });
+
+    document.getElementById('btnSimpanGaji').addEventListener('click', () => {
+      state.gaji = Math.max(0, Number(document.getElementById('inputGaji').value) || 0);
+      saveState();
+      render();
+    });
+
+    document.getElementById('formBelanja').addEventListener('submit', (e) => {
+      e.preventDefault();
+      state.expenses.push({
+        id: 'e_' + Date.now(),
+        name: document.getElementById('belanjaNama').value.trim(),
+        category: document.getElementById('belanjaKat').value,
+        amount: Math.max(0.01, Number(document.getElementById('belanjaJumlah').value) || 0)
+      });
+      e.target.reset();
+      saveState();
+      render();
+    });
+
+    document.getElementById('formHutang').addEventListener('submit', (e) => {
+      e.preventDefault();
+      state.debts.push({
+        id: 'd_' + Date.now(),
+        name: document.getElementById('hutangNama').value.trim(),
+        balance: Math.max(0.01, Number(document.getElementById('hutangBaki').value) || 0),
+        apr: Math.max(0, Number(document.getElementById('hutangApr').value) || 0),
+        minPayment: Math.max(0, Number(document.getElementById('hutangMin').value) || 0)
+      });
+      e.target.reset();
+      saveState();
+      render();
+    });
+
+    document.getElementById('btnKira').addEventListener('click', runCalc);
+    document.getElementById('pilihHutang').addEventListener('change', runCalc);
+    document.getElementById('targetBulan').addEventListener('change', runCalc);
+
+    document.getElementById('btnReset').addEventListener('click', () => {
+      state = structuredClone(DEFAULT_STATE);
+      document.getElementById('targetBulan').value = state.defaultMonth;
+      document.getElementById('settingDefaultMonth').value = state.defaultMonth;
+      saveState();
+      render();
+    });
+
+    document.getElementById('btnExport').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'homefinance-backup.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById('fileImport').addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const data = JSON.parse(await file.text());
+        state = {
+          defaultMonth: Math.max(1, parseInt(data.defaultMonth, 10) || 12),
+          gaji: Number(data.gaji) || 0,
+          expenses: Array.isArray(data.expenses) ? data.expenses : [],
+          debts: Array.isArray(data.debts) ? data.debts : []
+        };
+        document.getElementById('targetBulan').value = state.defaultMonth;
+        document.getElementById('settingDefaultMonth').value = state.defaultMonth;
+        saveState();
+        render();
+      } catch {
+        alert(t().invalidJson);
+      }
+      e.target.value = '';
+    });
+
+    setLanguage(lang);
+  </script>
+</body>
+</html>
