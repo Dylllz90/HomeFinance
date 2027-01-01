@@ -78,6 +78,9 @@
     .table-wrap { overflow-x: auto; }
     .setting-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--border); }
     .setting-row:last-child { border-bottom: none; }
+    .salary-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.salary-row input[type="number"] { width: 170px; max-width: 100%; }
+.salary-row button { width: auto !important; flex: 0 0 auto !important; padding: 10px 16px !important; }
   </style>
 </head>
 <body>
@@ -124,13 +127,14 @@
     <section id="tab-aliran" class="hidden">
       <div class="card">
         <h2 data-i18n="salaryHeading">Monthly Salary Settings</h2>
-        <div class="form-row">
+        <div class="salary-row">
           <input type="number" id="inputGaji" step="0.01" min="0" data-i18n-ph="salaryPh" placeholder="Net salary" style="flex:1 1 180px;max-width:220px;">
-          <button class="primary" id="btnSimpanGaji" data-i18n="saveSalary" style="flex:0 0 auto;width:auto;padding:10px 16px;">Save Salary</button>
-         <div class="form-row" style="margin-top:10px;gap:8px;flex-wrap:wrap;align-items:center;">
-  <input type="number" id="inputGajiSgd" step="0.01" min="0" placeholder="Gaji SGD (e.g. 3000)" style="flex:0 1 170px;width:auto;">
-  <input type="number" id="inputRateSgd" step="0.0001" min="0.01" placeholder="Rate (e.g. 3.30)" style="flex:0 1 120px;width:auto;">
-  <button type="button" class="secondary" id="btnKiraSgd" style="flex:0 0 auto;width:auto;padding:10px 14px;">Kira ke MYR</button>
+          <button class="primary" id="btnSimpanGaji" data-i18n="saveSalary">Save Salary</button>
+            </div>
+         <div class="salary-row" style="margin-top:10px;">
+  <input type="number" id="inputGajiSgd" step="0.01" min="0" placeholder="Gaji SGD (e.g. 3000)">
+  <input type="number" id="inputRateSgd" step="0.0001" min="0.01" placeholder="Rate (e.g. 3.30)">
+  <button type="button" class="secondary" id="btnKiraSgd">Kira ke MYR</button>
   <span id="previewMyr" class="sub" style="margin-left:4px;"></span>
 </div>
         </div>
