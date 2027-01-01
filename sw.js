@@ -1,8 +1,10 @@
-const CACHE_NAME = 'homefinance-cache-v1';
+const CACHE_NAME = 'homefinance-cache-v2';
 const ASSETS = [
   '/HomeFinance/',
   '/HomeFinance/index.html',
-  '/HomeFinance/manifest.json'
+  '/HomeFinance/manifest.json',
+  '/HomeFinance/icon-192.png',
+  '/HomeFinance/icon-512.png'
 ];
 
 self.addEventListener('install', (event) => {
