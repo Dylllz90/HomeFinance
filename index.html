@@ -127,6 +127,12 @@
         <div class="form-row">
           <input type="number" id="inputGaji" step="0.01" min="0" data-i18n-ph="salaryPh" placeholder="Net salary (RM)" />
           <button class="primary" id="btnSimpanGaji" data-i18n="saveSalary">Save Salary</button>
+          <div class="form-row" style="margin-top:10px;gap:8px;flex-wrap:wrap;align-items:center;">
+  <input type="number" id="inputGajiSgd" step="0.01" min="0" placeholder="Gaji SGD (e.g. 3000)" style="max-width:170px;">
+  <input type="number" id="inputRateSgd" step="0.0001" min="0.01" placeholder="Rate (e.g. 3.30)" style="max-width:130px;">
+  <button type="button" class="secondary" id="btnKiraSgd">Kira ke MYR</button>
+  <span id="previewMyr" class="sub"></span>
+</div>
         </div>
       </div>
 
@@ -632,7 +638,36 @@
       saveState();
       render();
     });
+const RATE_KEY = 'homeFinance_sgdRate_v1';
+const SGD_KEY = 'homeFinance_sgdSalary_v1';
+const elSgd = document.getElementById('inputGajiSgd');
+const elRate = document.getElementById('inputRateSgd');
+const elBtnSgd = document.getElementById('btnKiraSgd');
+const elPreview = document.getElementById('previewMyr');
+const elGaji = document.getElementById('inputGaji');
 
+if (elRate) elRate.value = localStorage.getItem(RATE_KEY) || '3.30';
+if (elSgd) elSgd.value = localStorage.getItem(SGD_KEY) || '';
+
+function kiraSgdKeMyr() {
+  const sgd = Math.max(0, Number(elSgd?.value) || 0);
+  const rate = Math.max(0, Number(elRate?.value) || 0);
+  if (elSgd) localStorage.setItem(SGD_KEY, String(sgd));
+  if (rate > 0) localStorage.setItem(RATE_KEY, String(rate));
+  const myr = +(sgd * rate).toFixed(2);
+  if (elGaji) elGaji.value = myr;
+  if (elPreview) {
+    elPreview.textContent = `= RM ${myr.toLocaleString('en-MY', { minimumFractionDigits: 2 })}`;
+  }
+}
+
+elBtnSgd?.addEventListener('click', () => {
+  kiraSgdKeMyr();
+  document.getElementById('btnSimpanGaji')?.click();
+});
+elSgd?.addEventListener('input', kiraSgdKeMyr);
+elRate?.addEventListener('input', kiraSgdKeMyr);
+if (elSgd?.value) kiraSgdKeMyr();
     document.getElementById('formBelanja').addEventListener('submit', (e) => {
       e.preventDefault();
       state.expenses.push({
